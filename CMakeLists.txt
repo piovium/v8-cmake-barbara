@@ -119,6 +119,9 @@ foreach(config IN LISTS _v8_configs)
 endforeach()
 target_link_libraries(v8_monolith INTERFACE Threads::Threads ${CMAKE_DL_LIBS})
 if(_v8_os STREQUAL "linux")
+  # V8 uses preserve_most calls internally. The ELF lazy-binding resolver can
+  # clobber registers those calls must preserve, so resolve PLT entries at load.
+  target_link_options(v8_monolith INTERFACE "LINKER:-z,now")
   # Chromium's Linux runtime config links libatomic with the system libstdc++.
   target_link_libraries(v8_monolith INTERFACE rt atomic)
 elseif(_v8_os STREQUAL "mac")
