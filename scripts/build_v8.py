@@ -318,6 +318,25 @@ def stage_headers(source, generated, stage):
             old.unlink()
 
 
+def stage_manifest(stage, library):
+    """Record relative paths and sizes so a stage can move between CI runners."""
+    files = [stage / "lib" / library, *sorted((stage / "include").rglob("*.h"))]
+    return {path.relative_to(stage).as_posix(): path.stat().st_size for path in files if path.is_file()}
+
+
+def stage_matches(stage, library, expected):
+    try:
+        info = json.loads((stage / "build-info.json").read_text(encoding="utf-8"))
+        if not isinstance(info, dict) or any(info.get(k) != v for k, v in expected.items()):
+            return False
+        files = stage_manifest(stage, library)
+        return (files == info.get("files") and f"lib/{library}" in files
+                and "include/v8.h" in files
+                and "include/v8-gn.h" in files and all(files.values()))
+    except (OSError, ValueError):
+        return False
+
+
 def build(config):
     if config.get("schema") != 1:
         raise ValueError("Unsupported build configuration schema")
@@ -327,7 +346,21 @@ def build(config):
     lock = load_lock(config["lock"])
     workspace = Path(config["workspace"]).resolve()
     output, stage = Path(config["output"]).resolve(), Path(config["stage"]).resolve()
+    library = "v8_monolith.lib" if config["target_os"] == "win" else "libv8_monolith.a"
+    info = {
+        "requested_lock": lock, "managed_source": not bool(config["source"]),
+        "depot_tools_override": config["depot_tools"],
+        "configuration": config["config"], "gn_args": arguments,
+        "args_sha256": hashlib.sha256(arguments.encode()).hexdigest(),
+        "driver_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+        "overrides": {key: config.get(key, "") for key in ("source", "gn", "ninja", "vs_install")},
+        "patches": {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+                    for p in sorted(Path(config["patch"]).parent.glob("*.patch"))},
+    }
     with workspace_lock(workspace):
+        if enabled(config.get("use_stage_cache")) and stage_matches(stage, library, info):
+            print(f"[v8-cmake] Reusing cached V8: {stage}", flush=True)
+            return
         source, env = prepare(config, lock, workspace)
         platform_dir = {"linux": "linux64", "darwin": "mac", "win32": "win"}[sys.platform]
         suffix = ".exe" if os.name == "nt" else ""
@@ -345,19 +378,17 @@ def build(config):
                 raise ValueError("jobs must be positive")
             command += ["-j", jobs]
         run(command + ["v8_monolith"], cwd=source, env=env)
-        library = "v8_monolith.lib" if config["target_os"] == "win" else "libv8_monolith.a"
+        # An interrupted staging operation must never leave a valid cache marker.
+        marker = stage / "build-info.json"
+        marker.unlink(missing_ok=True)
         # A regular, complete archive is produced by upstream v8_static_library.
         copy_if_changed(output / "obj" / library, stage / "lib" / library)
         stage_headers(source, output / "gen/include/v8-gn.h", stage)
         for license_file in source.glob("LICENSE*"):
             if license_file.is_file():
                 copy_if_changed(license_file, stage / "licenses" / license_file.name)
-        write_if_changed(stage / "build-info.json", json.dumps({
-            "requested_lock": lock, "managed_source": not bool(config["source"]),
-            "depot_tools_override": config["depot_tools"],
-            "configuration": config["config"], "gn_args": arguments,
-            "args_sha256": hashlib.sha256(arguments.encode()).hexdigest(),
-        }, indent=2) + "\n")
+        info["files"] = stage_manifest(stage, library)
+        write_if_changed(marker, json.dumps(info, indent=2) + "\n")
         print(f"[v8-cmake] Ready: {stage / 'lib' / library}", flush=True)
 
 
