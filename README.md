@@ -183,10 +183,11 @@ build path, which still respects `V8_OFFLINE`. No second configure is needed.
 
 Use `V8_SOURCE_DIR=/absolute/path/to/v8` for a checkout whose version header
 matches the lock and whose DEPS/hooks have already completed. Such a checkout
-is not synced or patched by this wrapper. First apply the system-STL patches
+is not synced or patched by this wrapper. First apply the V8 build and system-STL patches
 listed in [patches/README.md](patches/README.md) in the V8 repository.
 On Windows, also apply
-[patches/windows-runtime.patch](patches/windows-runtime.patch) in its `build`
+[patches/windows-runtime.patch](patches/windows-runtime.patch) and
+[patches/windows-sdk.patch](patches/windows-sdk.patch) in its `build`
 repository. On Linux, apply
 [patches/linux-relocations.patch](patches/linux-relocations.patch) in that `build`
 repository so the archive supports GNU ld. Supplied tools/checkouts are an explicit

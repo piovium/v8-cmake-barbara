@@ -30,6 +30,8 @@ code, and do not hand-maintain V8 source lists. Use a released four-part V8 tag.
    ```sh
    git -C <v8-checkout> apply --check /absolute/path/to/patches/system-stl-callable.patch
    git -C <v8-checkout> apply --check /absolute/path/to/patches/system-stl-constexpr.patch
+   git -C <v8-checkout> apply --check /absolute/path/to/patches/v8-config-headers.patch
+   git -C <v8-checkout>/build apply --check /absolute/path/to/patches/windows-sdk.patch
    git -C <v8-checkout>/build apply --check /absolute/path/to/patches/windows-runtime.patch
    git -C <v8-checkout>/build apply --check /absolute/path/to/patches/linux-relocations.patch
    ```

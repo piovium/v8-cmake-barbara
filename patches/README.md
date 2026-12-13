@@ -1,10 +1,11 @@
-# System STL compatibility
+# V8 build and system STL compatibility
 
 Apply these patches to prepared V8 checkouts before building.
 
 ```sh
 git -C /path/to/v8 apply /path/to/v8-cmake/patches/system-stl-callable.patch
 git -C /path/to/v8 apply /path/to/v8-cmake/patches/system-stl-constexpr.patch
+git -C /path/to/v8 apply /path/to/v8-cmake/patches/v8-config-headers.patch
 ```
 
 `system-stl-callable.patch` allows V8's callable signature traits to recognize
@@ -17,6 +18,10 @@ The patch deduces that owner independently without changing the signature.
 V8's flag names with MSVC's checked iterators exceeds Clang's default budget.
 This retains iterator checking and compile-time initialization.
 
+`v8-config-headers.patch` makes `:gen_v8_gn` a public dependency of
+`:v8_config_headers`. GN requires this because the generated `v8-gn.h` is a
+public header when `v8_generate_external_defines_header` is enabled.
+
 # Linux archive relocations
 
 `linux-relocations.patch` applies to Chromium's **build repository** on Linux.
@@ -28,7 +33,11 @@ relocations and work with the embedding application's system linker.
 git -C /path/to/v8/build apply /path/to/v8-cmake/patches/linux-relocations.patch
 ```
 
-# Windows CRT selection
+# Windows SDK and CRT selection
+
+`windows-sdk.patch` selects SDK 10.0.26100.0 in both Chromium's toolchain
+metadata and its Visual Studio environment setup. The upstream default of
+10.0.28000.0 is unavailable on the Windows CI image.
 
 `windows-runtime.patch` applies to Chromium's **build repository** (the `build/`
 dependency inside a V8 checkout), not to V8 itself. It was checked against
@@ -46,6 +55,7 @@ Prepared Windows checkouts must have it applied before use:
 ```sh
 git -C /path/to/v8/build apply --check /path/to/v8-cmake/patches/windows-runtime.patch
 git -C /path/to/v8/build apply /path/to/v8-cmake/patches/windows-runtime.patch
+git -C /path/to/v8/build apply /path/to/v8-cmake/patches/windows-sdk.patch
 ```
 
 Keep this change small during version rolls, and remove it if upstream exposes

@@ -191,17 +191,14 @@ def prepare(config, lock, workspace):
     check_version(source, lock["version"])
     if not (source / "build/config/BUILDCONFIG.gn").is_file():
         raise RuntimeError(f"V8 dependencies are missing under {source}; run gclient sync first")
-    for name in ("system-stl-callable.patch", "system-stl-constexpr.patch"):
+    for name in ("system-stl-callable.patch", "system-stl-constexpr.patch", "v8-config-headers.patch"):
         apply_patch(source, Path(config["patch"]).with_name(name), external)
     if config["target_os"] == "win":
-        apply_runtime_patch(source, Path(config["patch"]), external)
+        apply_patch(source / "build", Path(config["patch"]), external)
+        apply_patch(source / "build", Path(config["patch"]).with_name("windows-sdk.patch"), external)
     elif config["target_os"] == "linux":
         apply_patch(source / "build", Path(config["patch"]).with_name("linux-relocations.patch"), external)
     return source, env
-
-
-def apply_runtime_patch(source, patch, external):
-    apply_patch(source / "build", patch, external)
 
 
 def apply_patch(repository, patch, external):

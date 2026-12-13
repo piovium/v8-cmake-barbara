@@ -1,0 +1,16 @@
+--- a/BUILD.gn
++++ b/BUILD.gn
+@@ -4046,12 +4046,10 @@
+     "include/v8config.h",
+   ]
+ 
+-  deps = []
+-
+   if (v8_generate_external_defines_header) {
+     sources += [ "$target_gen_dir/include/v8-gn.h" ]
+-    deps += [ ":gen_v8_gn" ]
++    public_deps = [ ":gen_v8_gn" ]
+   }
+ }
+ 
+ # This is split out to be a non-code containing target that the Chromium browser
