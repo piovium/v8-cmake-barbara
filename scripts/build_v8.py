@@ -267,7 +267,8 @@ def gn_args(config):
         args["mac_deployment_target"] = config["deployment_target"] or "12.0"
         if config["mac_sdk"]:
             if Path(config["mac_sdk"]).is_absolute():
-                args["mac_sdk_path"] = config["mac_sdk"]
+                # sdk_inputs declares Mach headers as outputs under this path.
+                args["mac_sdk_path"] = Path(config["output"]).resolve() / "MacOSX.sdk"
             else:
                 args["mac_sdk_name"] = config["mac_sdk"]
     elif config["target_os"] == "win":
@@ -351,7 +352,7 @@ def build(config):
         "configuration": config["config"], "gn_args": arguments,
         "args_sha256": hashlib.sha256(arguments.encode()).hexdigest(),
         "driver_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
-        "overrides": {key: config.get(key, "") for key in ("source", "gn", "ninja", "vs_install")},
+        "overrides": {key: config.get(key, "") for key in ("source", "gn", "ninja", "vs_install", "mac_sdk")},
         "patches": {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
                     for p in sorted(Path(config["patch"]).parent.glob("*.patch"))},
     }
@@ -368,6 +369,12 @@ def build(config):
             if not tool.is_file():
                 raise RuntimeError(f"Missing tool {tool}; complete gclient sync or provide an executable override")
         write_if_changed(output / "args.gn", arguments)
+        if config["target_os"] == "mac" and Path(config["mac_sdk"]).is_absolute():
+            link = output / "MacOSX.sdk"
+            if link.is_symlink() and link.readlink() != Path(config["mac_sdk"]):
+                link.unlink()
+            if not link.is_symlink():
+                link.symlink_to(config["mac_sdk"], target_is_directory=True)
         run([gn, "gen", output, "--fail-on-unused-args"], cwd=source, env=env)
         command = [ninja, "-C", output]
         if config["jobs"]:

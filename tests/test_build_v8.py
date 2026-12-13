@@ -56,6 +56,12 @@ class BuildContractTests(unittest.TestCase):
         self.assertIn('mac_deployment_target = "14.0"', args)
         self.assertIn('mac_sdk_name = "macosx"', args)
 
+    def test_absolute_mac_sdk_uses_link_inside_gn_output(self):
+        output = ROOT / "gn" / "Release"
+        args = driver.gn_args(config(target_os="mac", mac_sdk=str(ROOT / "MacOSX15.5.sdk"),
+                                     output=str(output)))
+        self.assertIn(f'mac_sdk_path = "{output.as_posix()}/MacOSX.sdk"', args)
+
     def test_gn_quoting(self):
         self.assertEqual(driver.gn_string('C:\\a b\\$x"y'), '"C:/a b/\\$x\\"y"')
         with self.assertRaises(ValueError):
