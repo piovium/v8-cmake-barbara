@@ -28,12 +28,10 @@ code, and do not hand-maintain V8 source lists. Use a released four-part V8 tag.
    roll. Once gclient has fetched the new tree, verify the patches:
 
    ```sh
-   git -C <v8-checkout> apply --check /absolute/path/to/patches/system-stl.patch
    git -C <v8-checkout> apply --check /absolute/path/to/patches/system-stl-callable.patch
-   git -C <v8-checkout> apply --check /absolute/path/to/patches/system-stl-headers.patch
-   git -C <v8-checkout> apply --check /absolute/path/to/patches/system-stl-atomic.patch
    git -C <v8-checkout> apply --check /absolute/path/to/patches/system-stl-constexpr.patch
-   git -C <v8-checkout> apply --check /absolute/path/to/patches/system-stl-msvc.patch
+   git -C <v8-checkout> apply --check /absolute/path/to/patches/v8-config-headers.patch
+   git -C <v8-checkout>/build apply --check /absolute/path/to/patches/windows-sdk.patch
    git -C <v8-checkout>/build apply --check /absolute/path/to/patches/windows-runtime.patch
    git -C <v8-checkout>/build apply --check /absolute/path/to/patches/linux-relocations.patch
    ```
@@ -44,10 +42,8 @@ code, and do not hand-maintain V8 source lists. Use a released four-part V8 tag.
    CRT selection, remove that patch and use the setting. Otherwise refresh only the
    small CRT selection change; don't import unrelated modifications. Do not
    add V8 runtime patches to work around a toolchain or ABI mismatch. Recheck
-   the standard type qualification, header dependencies, atomic initialization,
-   constexpr budget, MSVC intrinsic, optional fallback, and inherited callable
-   fixes in the system-STL patches, removing each hunk once upstream includes
-   an equivalent correction.
+   the constexpr budget and inherited callable fixes in the system-STL patches,
+   removing each patch once upstream includes an equivalent correction.
 
 4. Run the offline suite and all real CI configurations:
 

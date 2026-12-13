@@ -23,29 +23,18 @@ class FetchContentTests(unittest.TestCase):
         (source / "include").mkdir(parents=True)
         (source / "build/config/win").mkdir(parents=True)
         (source / "build/config/BUILDCONFIG.gn").touch()
-        # Build just enough patched context for git apply --reverse --check.
-        lines = (ROOT / "patches/windows-runtime.patch").read_text().splitlines()
-        postimage = "\n".join(line[1:] for line in lines
-                              if line.startswith((" ", "+")) and not line.startswith("+++")) + "\n"
-        (source / "build/config/win/BUILD.gn").write_text(postimage)
-        lines = (ROOT / "patches/linux-relocations.patch").read_text().splitlines()
-        postimage = "\n".join(line[1:] for line in lines
-                              if line.startswith((" ", "+")) and not line.startswith("+++")) + "\n"
-        (source / "build/config/compiler").mkdir(parents=True)
-        (source / "build/config/compiler/BUILD.gn").write_text(postimage)
-        # Reconstruct patched context for each V8 system-STL patch target.
-        target = None
-        contents = []
-        stl_patches = "".join(path.read_text() for path in sorted((ROOT / "patches").glob("system-stl*.patch")))
-        for line in stl_patches.splitlines() + ["+++ "]:
-            if line.startswith("+++ "):
-                if target is not None:
-                    target.parent.mkdir(parents=True, exist_ok=True)
-                    target.write_text("\n".join(contents) + "\n")
-                target = source / line[6:] if line[6:] else None
-                contents = []
-            elif line.startswith((" ", "+")):
-                contents.append(line[1:])
+        # Multiple patches can contribute hunks to the same file (BUILD.gn).
+        images = {}
+        for patch in sorted((ROOT / "patches").glob("*.patch")):
+            base = source / "build" if patch.name.startswith(("windows-", "linux-")) else source
+            for line in patch.read_text().splitlines():
+                if line.startswith("+++ b/"):
+                    contents = images.setdefault(base / line[6:], [])
+                elif line.startswith((" ", "+")):
+                    contents.append(line[1:])
+        for target, contents in images.items():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text("\n".join(contents) + "\n")
         version = json.loads((ROOT / "v8-version.json").read_text())["version"]
         names = ("MAJOR_VERSION", "MINOR_VERSION", "BUILD_NUMBER", "PATCH_LEVEL")
         (source / "include/v8-version.h").write_text("".join(
