@@ -1,0 +1,24 @@
+--- a/config/mac/BUILD.gn
++++ b/config/mac/BUILD.gn
+@@ -107,7 +107,11 @@
+ # mac toolchains depend on it. use_system_xcode implies host_os == "mac",
+ # while default_toolchain could be any platform (think mac->win cross builds).
+ # So make the host toolchain the canonical one.
+-if (use_system_xcode && current_toolchain == host_toolchain) {
++# Explicit SDKs are external inputs. Only declare outputs for SDK links
++# inside this GN invocation's build directory (metagen has its own).
++_sdk_in_output = use_system_xcode &&
++                 string_replace(mac_sdk_path, "$root_build_dir/", "") != mac_sdk_path
++if (_sdk_in_output && current_toolchain == host_toolchain) {
+   action("sdk_inputs") {
+     script = "//build/noop.py"
+     outputs = [
+@@ -118,7 +122,7 @@
+   }
+ } else {
+   group("sdk_inputs") {
+-    if (use_system_xcode) {
++    if (_sdk_in_output) {
+       public_deps = [ ":sdk_inputs($host_toolchain)" ]
+     }
+   }

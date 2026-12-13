@@ -1,0 +1,12 @@
+--- a/include/v8-wasm.h
++++ b/include/v8-wasm.h
+@@ -52,8 +52,8 @@
+ 
+   constexpr bool empty() const { return size_ == 0; }
+ 
+-  constexpr std::span<const uint8_t> as_span() const {
++  std::span<const uint8_t> as_span() const {
+     return {buffer_.get(), size_};
+   }
+ 
+  private:

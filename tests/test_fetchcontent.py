@@ -26,7 +26,7 @@ class FetchContentTests(unittest.TestCase):
         # Multiple patches can contribute hunks to the same file (BUILD.gn).
         images = {}
         for patch in sorted((ROOT / "patches").glob("*.patch")):
-            base = source / "build" if patch.name.startswith(("windows-", "linux-")) else source
+            base = source / "build" if patch.name.startswith(("windows-", "linux-", "mac-")) else source
             for line in patch.read_text().splitlines():
                 if line.startswith("+++ b/"):
                     contents = images.setdefault(base / line[6:], [])
