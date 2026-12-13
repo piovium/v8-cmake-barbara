@@ -1,6 +1,6 @@
 --- a/config/compiler/BUILD.gn
 +++ b/config/compiler/BUILD.gn
-@@ -668,13 +668,8 @@
+@@ -669,13 +669,8 @@
        cflags += [ "-ffp-contract=off" ]
      }
  
@@ -13,6 +13,6 @@
 -    }
 +    # Export ordinary ELF relocations so the static archive can be linked by
 +    # the embedding application's system linker, including GNU ld.
-   }
  
-   # C11/C++11 compiler flags setup.
+     # TODO(crbug.com/587906184): Remove once issues are resolved.
+     if (!is_wasm) {

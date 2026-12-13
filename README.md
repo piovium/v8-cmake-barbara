@@ -6,7 +6,7 @@ definitions, C++20 requirement, and platform libraries. `v8::monolith` is an ali
 
 V8 still builds with its own GN/Ninja files. This repository carries no source
 list, generated snapshot, or V8 runtime fork. Small patches fix system-STL
-compatibility and select the Windows C runtime. The pinned release is **14.8.178.33**;
+compatibility and select the Windows C runtime. The pinned release is **16.0.141.21**;
 both V8 and depot_tools commits are recorded in [v8-version.json](v8-version.json).
 
 ## Use with FetchContent
