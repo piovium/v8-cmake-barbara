@@ -44,7 +44,7 @@ ctest --test-dir build-consumer --output-on-failure
 Configuration does not download V8. The first build of a target linking V8
 fetches depot_tools, V8, its DEPS, and upstream compiler/build tools, then builds
 `v8_monolith`. Allow several GB of downloads and roughly 15–30 GB of free space.
-Later builds delegate incremental work to Ninja. The wrapper's custom target
+By default, later builds delegate incremental work to Ninja. The wrapper's custom target
 runs each time so deleted artifacts and local source edits are detected; unchanged
 headers and archives retain their timestamps.
 
@@ -138,6 +138,7 @@ Set cache options before `FetchContent_MakeAvailable` or with `-D`:
 | `V8_WORKSPACE` | wrapper binary dir `/workspace` | Managed checkout/dependency cache; builds sharing it are serialized |
 | `V8_SOURCE_DIR` | empty | Use an already synced checkout; skip fetching, syncing and hooks |
 | `V8_DEPOT_TOOLS_DIR` | empty | Use existing depot_tools instead of the managed pinned checkout |
+| `V8_USE_STAGE_CACHE` | `OFF` | Reuse a matching staged archive and headers before preparing V8 |
 | `V8_OFFLINE` | `OFF` | Fail instead of downloading or running dependency hooks |
 | `V8_GN_EXECUTABLE`, `V8_NINJA_EXECUTABLE` | empty | Override tools from V8 DEPS |
 | `V8_BUILD_EXAMPLE` | top-level only | Build `v8_hello` |
@@ -149,6 +150,34 @@ Debug uses upstream optimized debugging; RelWithDebInfo adds symbols. MinSizeRel
 currently uses the same V8 optimization settings as Release. Parent options and
 `BUILD_SHARED_LIBS` are not changed. The archive is usable in a shared library.
 There is no `install()`/`find_package()` package yet; this is a build-tree wrapper.
+
+### Caching V8 in CI
+
+Configure with `-DV8_USE_STAGE_CACHE=ON`. Save and restore the entire
+`stage/<configuration>` directory, including `build-info.json`. For a
+FetchContent dependency named `v8-cmake`, a GitHub Actions job can use these
+steps from the consumer project directory.
+
+```yaml
+- run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DV8_USE_STAGE_CACHE=ON
+- uses: actions/cache@v4
+  with:
+    path: build/_deps/v8-cmake-build/stage/Release
+    key: v8-${{ runner.os }}-${{ runner.arch }}-Release-${{ hashFiles('CMakeLists.txt') }}
+- run: cmake --build build --config Release
+```
+
+This example assumes a native build with the wrapper revision pinned in
+`CMakeLists.txt`. Include the target architecture, toolchain, wrapper revision
+and relevant options in the key when they vary independently. Restore only
+trusted caches. The driver compares the lock, configuration, GN arguments,
+driver and patch hashes, override paths, and staged header and archive sizes.
+It does not verify binary contents or detect edits inside a checkout or toolchain
+at the same path. Leave the option off for local V8 development.
+
+A hit skips V8 downloads, source checks, GN and Ninja, even with
+`V8_OFFLINE=ON`. A missing, incomplete or incompatible stage takes the normal
+build path, which still respects `V8_OFFLINE`. No second configure is needed.
 
 ### Existing checkouts and offline builds
 
@@ -164,7 +193,7 @@ repository so the archive supports GNU ld. Supplied tools/checkouts are an expli
 escape hatch from the managed toolchain pins.
 
 After a successful managed build, `V8_OFFLINE=ON` reuses the existing workspace.
-A fresh offline build needs a prepared source tree and its GN/Ninja/compiler
+Without a matching stage cache, a fresh offline build needs a prepared source tree and its GN/Ninja/compiler
 dependencies. `FETCHCONTENT_FULLY_DISCONNECTED` controls fetching this wrapper;
 use `V8_OFFLINE` separately to control its V8 bootstrap. depot_tools may use its
 normal user-level CIPD/Python caches during the initial online setup.

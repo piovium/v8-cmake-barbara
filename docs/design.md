@@ -20,8 +20,11 @@ after hooks succeed. A workspace lock serializes sync and build operations acros
 configurations/processes and is released by the OS after a crash.
 
 GN is run with `--fail-on-unused-args`: a removed or renamed option must break the
-build visibly. Ninja runs on every request, and staging preserves timestamps for
-unchanged files. No configure-time network work or sub-build is necessary. The
+build visibly. With `V8_USE_STAGE_CACHE`, the driver checks the stage under the
+workspace lock before bootstrap. It removes the previous `build-info.json`
+before updating staged files and publishes the new manifest last. Ninja runs
+on cache misses and whenever reuse is disabled. Staging preserves timestamps
+for unchanged headers and archives. No configure-time network work or sub-build is necessary. The
 wrapper never edits a consumer's compiler flags or global build type. Generated
 output is confined to the binary tree; depot_tools also uses its standard caches.
 

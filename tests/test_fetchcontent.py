@@ -116,6 +116,36 @@ class FetchContentTests(unittest.TestCase):
                 self.command("cmake", "--build", str(build), "--config", config, "--target", "consumer")
                 self.assertTrue(library.is_file(), "Deleted byproduct was not regenerated")
 
+    def test_restore_stage_after_configure(self):
+        with tempfile.TemporaryDirectory(prefix="v8 cache ") as temp:
+            root = Path(temp)
+            parent = self.fixture(root)
+            first, second = root / "first", root / "second"
+            configure = ["cmake", "-S", str(parent), "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release"]
+            self.command(*configure, "-B", str(first))
+            self.command("cmake", "--build", str(first), "--target", "consumer")
+            self.command(*configure, "-B", str(second), "-DV8_USE_STAGE_CACHE=ON")
+            relative = Path("_deps/v8_wrapper-build/stage/Release")
+            stage = second / relative
+            shutil.copytree(first / relative, stage, dirs_exist_ok=True)
+            source = root / "prepared source"
+            source.rename(root / "unavailable")
+            build = ["cmake", "--build", str(second), "--target", "consumer"]
+            self.assertIn("Reusing cached V8", self.command(*build))
+            self.command(str(second / "app" / ("consumer.exe" if os.name == "nt" else "consumer")))
+
+            (root / "unavailable").rename(source)
+            header = stage / "include/v8-version.h"
+            header.unlink()
+            self.assertNotIn("Reusing cached V8", self.command(*build))
+            self.assertTrue(header.is_file())
+            self.command(*configure, "-B", str(second), "-DV8_ENABLE_I18N=OFF")
+            self.assertNotIn("Reusing cached V8", self.command(*build))
+            info = json.loads((stage / "build-info.json").read_text())
+            self.assertIn("v8_enable_i18n_support = false", info["gn_args"])
+            (stage / "build-info.json").write_text("{")
+            self.assertNotIn("Reusing cached V8", self.command(*build))
+
     def test_fetchcontent_single_config_default_release(self):
         self.exercise("Ninja", ["Release"], build_type="")
 
