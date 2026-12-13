@@ -232,6 +232,9 @@ def gn_args(config):
         "v8_use_host_cpu_arm_features": False,
         "v8_use_external_startup_data": False,
         "v8_generate_external_defines_header": True,
+        # Keep gc-info.cc and the generated public header on the same
+        # table-based GCInfo implementation in standalone builds.
+        "cppgc_enable_object_section_gcinfo": False,
         "v8_enable_i18n_support": enabled(config["i18n"]),
         "icu_use_data_file": False,
         "use_custom_libcxx": False, "use_custom_libcxx_for_host": False,

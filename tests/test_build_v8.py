@@ -24,6 +24,7 @@ class BuildContractTests(unittest.TestCase):
     def test_public_abi_and_self_contained_archive(self):
         args = driver.gn_args(config())
         for value in ("v8_generate_external_defines_header = true",
+                      "cppgc_enable_object_section_gcinfo = false",
                       "v8_monolithic = true", "v8_use_external_startup_data = false",
                       "icu_use_data_file = false", "use_custom_libcxx = false"):
             self.assertIn(value, args)

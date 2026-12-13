@@ -37,7 +37,9 @@ git -C /path/to/v8/build apply /path/to/v8-cmake/patches/linux-relocations.patch
 
 `windows-sdk.patch` selects SDK 10.0.26100.0 in both Chromium's toolchain
 metadata and its Visual Studio environment setup. The upstream default of
-10.0.28000.0 is unavailable on the Windows CI image.
+10.0.28000.0 is unavailable on the Windows CI image. The patch also selects
+`NTDDI_WIN11_GE`, the latest target defined by SDK 26100. Its headers omit
+required declarations when given the undefined `NTDDI_WIN11_BR` macro.
 
 `windows-runtime.patch` applies to Chromium's **build repository** (the `build/`
 dependency inside a V8 checkout), not to V8 itself. It was checked against
